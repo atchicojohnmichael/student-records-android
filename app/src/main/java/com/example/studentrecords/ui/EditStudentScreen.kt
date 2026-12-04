@@ -2,10 +2,14 @@ package com.example.studentrecords.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -24,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.studentrecords.StudentViewModel
 import com.example.studentrecords.data.Student
+import com.example.studentrecords.util.validateStudent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,6 +42,7 @@ fun EditStudentScreen(
     var name by remember(studentId) { mutableStateOf("") }
     var course by remember(studentId) { mutableStateOf("") }
     var yearText by remember(studentId) { mutableStateOf("") }
+    var errorMessage by remember(studentId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(studentId) {
         isLoading = true
@@ -83,7 +89,10 @@ fun EditStudentScreen(
 
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = {
+                    name = it
+                    errorMessage = null
+                },
                 label = { Text("Name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -91,7 +100,10 @@ fun EditStudentScreen(
 
             OutlinedTextField(
                 value = course,
-                onValueChange = { course = it },
+                onValueChange = {
+                    course = it
+                    errorMessage = null
+                },
                 label = { Text("Course") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -99,12 +111,66 @@ fun EditStudentScreen(
 
             OutlinedTextField(
                 value = yearText,
-                onValueChange = { yearText = it },
+                onValueChange = {
+                    yearText = it
+                    errorMessage = null
+                },
                 label = { Text("Year Level (1-5)") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage!!,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = {
+                        // Replace validateStudentFallback with validateStudent once Member 2's file is in your branch
+                        val validationError = validateStudentFallback(name, course, yearText)
+                        if (validationError != null) {
+                            errorMessage = validationError
+                        } else {
+                            val updatedStudent = currentStudent.copy(
+                                name = name.trim(),
+                                course = course.trim(),
+                                yearLevel = yearText.trim().toInt()
+                            )
+                            viewModel.updateStudent(updatedStudent)
+                            onDone()
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Save")
+                }
+
+                OutlinedButton(
+                    onClick = onDone,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Cancel")
+                }
+            }
         }
     }
+}
+
+private fun validateStudentFallback(name: String, course: String, yearText: String): String? {
+    if (name.isBlank()) return "Name cannot be blank."
+    if (course.isBlank()) return "Course cannot be blank."
+    val year = yearText.trim().toIntOrNull()
+    if (year == null || year !in 1..5) return "Year level must be a number from 1 to 5."
+    return null
 }
