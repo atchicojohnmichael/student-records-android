@@ -1,13 +1,23 @@
 package com.example.studentrecords.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -15,23 +25,44 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.studentrecords.StudentViewModel
+import com.example.studentrecords.data.Student
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentListScreen(
     viewModel: StudentViewModel,
     onAddClick: () -> Unit,
     onStudentClick: (Int) -> Unit
 ) {
+    val students by viewModel.students.collectAsState()
     val searchText by viewModel.searchText.collectAsState()
 
+    StudentListContent(
+        students = students,
+        searchText = searchText,
+        onSearchTextChange = { viewModel.searchText.value = it },
+        onAddClick = onAddClick,
+        onStudentClick = onStudentClick
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StudentListContent(
+    students: List<Student>,
+    searchText: String,
+    onSearchTextChange: (String) -> Unit,
+    onAddClick: () -> Unit,
+    onStudentClick: (Int) -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -55,7 +86,7 @@ fun StudentListScreen(
         ) {
             OutlinedTextField(
                 value = searchText,
-                onValueChange = { viewModel.searchText.value = it },
+                onValueChange = onSearchTextChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Search students") },
                 placeholder = { Text("Search by name or course") },
@@ -68,7 +99,7 @@ fun StudentListScreen(
                 },
                 trailingIcon = {
                     if (searchText.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.searchText.value = "" }) {
+                        IconButton(onClick = { onSearchTextChange("") }) {
                             Icon(
                                 imageVector = ClearIcon,
                                 contentDescription = "Clear search"
@@ -76,6 +107,64 @@ fun StudentListScreen(
                         }
                     }
                 }
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (students.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No records yet",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
+                    items(students, key = { it.id }) { student ->
+                        StudentCard(
+                            student = student,
+                            onClick = { onStudentClick(student.id) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudentCard(
+    student: Student,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = student.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "${student.course} • Year ${student.yearLevel}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
