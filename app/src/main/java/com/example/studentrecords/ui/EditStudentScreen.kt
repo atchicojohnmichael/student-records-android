@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +46,7 @@ fun EditStudentScreen(
     var course by remember(studentId) { mutableStateOf("") }
     var yearText by remember(studentId) { mutableStateOf("") }
     var errorMessage by remember(studentId) { mutableStateOf<String?>(null) }
+    var showDeleteDialog by remember(studentId) { mutableStateOf(false) }
 
     LaunchedEffect(studentId) {
         isLoading = true
@@ -137,7 +141,6 @@ fun EditStudentScreen(
             ) {
                 Button(
                     onClick = {
-                        // Replace validateStudentFallback with validateStudent once Member 2's file is in your branch
                         val validationError = validateStudentFallback(name, course, yearText)
                         if (validationError != null) {
                             errorMessage = validationError
@@ -163,6 +166,34 @@ fun EditStudentScreen(
                     Text("Cancel")
                 }
             }
+
+            Button(
+                onClick = { showDeleteDialog = true },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Delete")
+            }
+        }
+    }
+
+    if (showDeleteDialog) {
+        val targetStudent = loadedStudent
+        if (targetStudent != null) {
+            DeleteConfirmDialog(
+                studentName = targetStudent.name,
+                onConfirm = {
+                    showDeleteDialog = false
+                    viewModel.deleteStudent(targetStudent)
+                    onDone()
+                },
+                onDismiss = {
+                    showDeleteDialog = false
+                }
+            )
         }
     }
 }
