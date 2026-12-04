@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.studentrecords.StudentViewModel
+import com.example.studentrecords.data.Student
+import com.example.studentrecords.util.validateStudent
 
 @Composable
 fun AddStudentScreen(
@@ -32,7 +34,7 @@ fun AddStudentScreen(
     var name by remember { mutableStateOf("") }
     var course by remember { mutableStateOf("") }
     var yearText by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -51,7 +53,7 @@ fun AddStudentScreen(
             value = name,
             onValueChange = {
                 name = it
-                message = ""
+                errorMessage = null
             },
             label = { Text("Student Name") },
             placeholder = { Text("Enter student name") },
@@ -65,7 +67,7 @@ fun AddStudentScreen(
             value = course,
             onValueChange = {
                 course = it
-                message = ""
+                errorMessage = null
             },
             label = { Text("Course") },
             placeholder = { Text("Enter course") },
@@ -79,7 +81,7 @@ fun AddStudentScreen(
             value = yearText,
             onValueChange = {
                 yearText = it
-                message = ""
+                errorMessage = null
             },
             label = { Text("Year Level") },
             placeholder = { Text("Enter year level (1-5)") },
@@ -92,10 +94,11 @@ fun AddStudentScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        if (message.isNotEmpty()) {
+        errorMessage?.let { error ->
             Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
             )
         }
 
@@ -103,14 +106,23 @@ fun AddStudentScreen(
 
         Button(
             onClick = {
-                message = if (
-                    name.isBlank() ||
-                    course.isBlank() ||
-                    yearText.isBlank()
-                ) {
-                    "Please fill in all fields."
+                val error = validateStudent(
+                    name = name,
+                    course = course,
+                    yearText = yearText
+                )
+
+                if (error != null) {
+                    errorMessage = error
                 } else {
-                    "Form completed. Saving will be added next."
+                    val student = Student(
+                        name = name.trim(),
+                        course = course.trim(),
+                        yearLevel = yearText.trim().toInt()
+                    )
+
+                    viewModel.addStudent(student)
+                    onDone()
                 }
             },
             modifier = Modifier.fillMaxWidth()
